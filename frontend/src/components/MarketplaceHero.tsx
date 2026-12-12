@@ -102,7 +102,7 @@ export function MarketplaceHero({
                   onClick={() => onOpenDetail(item)}
                   className="group overflow-hidden rounded-2xl border border-white/30 bg-white/15 p-2.5 text-left backdrop-blur-md transition hover:-translate-y-1 hover:bg-white/25"
                 >
-                  <div className="aspect-square overflow-hidden rounded-xl bg-slate-900/20">
+                  <div className="h-28 sm:h-32 overflow-hidden rounded-xl bg-slate-900/20">
                     {item.metadata?.image ? (
                       <img src={item.metadata.image} alt={item.metadata.name} className="h-full w-full object-cover group-hover:scale-105 transition" />
                     ) : (

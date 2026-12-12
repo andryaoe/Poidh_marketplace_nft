@@ -83,7 +83,7 @@ export function NftModals({
               <X className="h-4 w-4" />
             </button>
             <div className="grid grid-cols-1 md:grid-cols-2">
-              <div className="bg-slate-100 aspect-square md:aspect-auto md:h-full">
+              <div className="bg-slate-100 h-56 sm:h-64 md:h-full md:max-h-[380px]">
                 {detailItem.metadata?.image ? (
                   <img src={detailItem.metadata.image} alt={detailItem.metadata.name} className="h-full w-full object-cover" />
                 ) : (
