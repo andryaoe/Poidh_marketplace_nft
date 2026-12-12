@@ -153,6 +153,12 @@ export async function fetchPendingWithdrawals(owner: Address): Promise<Record<Su
 }
 
 export async function fetchOwnedPoidhNfts(owner: Address): Promise<OwnedNftItem[]> {
+  const colRes = await Promise.all(([1, 42161, 8453] as SupportedChainId[]).map(async (cid) => {
+    try {
+      const r = await fetch(`${CHAIN_META[cid].blockscoutApi}/addresses/${owner}/nft/collections?type=ERC-721`, { signal: AbortSignal.timeout(8000) });
+      return r.ok ? { cid, data: await r.json() } : null;
+    } catch { return null; }
+  }));
   const foundMap = new Map<string, OwnedNftItem>();
   await Promise.all(
     POIDH_COLLECTIONS.filter((c) => c.isEnumerable).map(async (col) => {
@@ -196,5 +202,23 @@ export async function fetchOwnedPoidhNfts(owner: Address): Promise<OwnedNftItem[
       } catch {}
     })
   );
+  for (const entry of colRes) {
+    if (!entry) continue;
+    for (const grp of Array.isArray(entry.data?.items) ? entry.data.items : []) {
+      const addr = grp?.token?.address_hash || grp?.token?.address;
+      if (!addr) continue;
+      const col = findCollection(entry.cid, addr);
+      if (!col) continue;
+      for (const inst of Array.isArray(grp?.token_instances) ? grp.token_instances : []) {
+        if (inst?.id === undefined) continue;
+        const tokenId = BigInt(inst.id);
+        const key = `${entry.cid}-${col.address.toLowerCase()}-${tokenId.toString()}`;
+        if (!foundMap.has(key)) {
+          const mj = inst?.metadata;
+          foundMap.set(key, { chainId: entry.cid, collection: col, tokenId, metadata: mj ? { name: mj.name || `poidh #${tokenId.toString()}`, description: mj.description || "", image: resolveIpfsUrl(mj.image || inst?.image_url || ""), attributes: Array.isArray(mj.attributes) ? mj.attributes : undefined } : await fetchTokenMetadata(entry.cid, col.address, tokenId) });
+        }
+      }
+    }
+  }
   return Array.from(foundMap.values());
 }

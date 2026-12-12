@@ -499,6 +499,9 @@ export default function MarketplacePage() {
 
       <NftModals
         address={address}
+        connectedChainId={connectedChainId}
+        statusMsg={statusMsg}
+        onSwitchChain={(cid) => ensureChain(cid).then(() => setStatusMsg({ type: "success", text: "Network switched!" })).catch((e) => setStatusMsg({ type: "error", text: e instanceof Error ? e.message.split("\n")[0] : "Switch failed" }))}
         detailItem={detailItem}
         listTarget={listTarget}
         listPrice={listPrice}
