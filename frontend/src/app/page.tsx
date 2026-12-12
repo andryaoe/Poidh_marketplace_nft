@@ -430,9 +430,9 @@ export default function MarketplacePage() {
                       const txBusy = busyKey === `${isSeller ? "cancel" : "buy"}-${item.chainId}-${item.nft}-${item.tokenId.toString()}`;
                       return (
                         <div key={`${item.chainId}-${item.nft}-${item.tokenId.toString()}`} className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-2 shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
-                          <button type="button" onClick={() => setDetailItem(item)} className="relative h-32 sm:h-36 w-full overflow-hidden rounded-xl bg-slate-100 text-left">
+                          <button type="button" onClick={() => setDetailItem(item)} className="relative aspect-square w-full overflow-hidden rounded-xl bg-slate-100 text-left">
                             {item.metadata?.image ? (
-                              <img src={item.metadata.image} alt={item.metadata.name} onError={(e) => { const img = e.currentTarget; if (!img.dataset.retried) { img.dataset.retried = "1"; img.src = fallbackIpfsUrl(item.metadata?.image); } }} className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
+                              <img src={item.metadata.image} alt={item.metadata.name} onError={(e) => { const img = e.currentTarget; if (!img.dataset.retried) { img.dataset.retried = "1"; img.src = fallbackIpfsUrl(item.metadata?.image); } }} className="h-full w-full object-contain transition duration-300 group-hover:scale-105" />
                             ) : <div className="flex h-full items-center justify-center text-slate-300"><ImageOff className="h-10 w-10" /></div>}
                             <div className="absolute left-2 top-2 flex gap-1">
                               <span className="rounded-lg bg-slate-900/80 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur">{meta.name}</span>
@@ -486,8 +486,8 @@ export default function MarketplacePage() {
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
                 {ownedNfts.map((item) => (
                   <div key={`${item.chainId}-${item.collection.address}-${item.tokenId.toString()}`} className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-sm hover:shadow-xl transition">
-                    <div className="relative h-32 sm:h-36 overflow-hidden rounded-xl bg-slate-100">
-                      {item.metadata?.image ? <img src={item.metadata.image} alt={item.metadata.name} className="h-full w-full object-cover group-hover:scale-105 transition" /> : <div className="flex h-full items-center justify-center text-slate-300"><ImageOff className="h-10 w-10" /></div>}
+                    <div className="relative aspect-square overflow-hidden rounded-xl bg-slate-100">
+                      {item.metadata?.image ? <img src={item.metadata.image} alt={item.metadata.name} className="h-full w-full object-contain group-hover:scale-105 transition" /> : <div className="flex h-full items-center justify-center text-slate-300"><ImageOff className="h-10 w-10" /></div>}
                       <div className="absolute left-2 top-2 flex gap-1">
                         <span className="rounded-lg bg-slate-900/80 px-2 py-0.5 text-[10px] font-bold text-white">{CHAIN_META[item.chainId].name}</span>
                         <span className="rounded-lg bg-[#ef3e36] px-2 py-0.5 text-[10px] font-bold text-white">{item.collection.version}</span>
