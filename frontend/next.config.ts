@@ -5,6 +5,14 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   serverExternalPackages: ["pino-pretty", "lokijs", "encoding"],
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
 };
 
 export default nextConfig;
