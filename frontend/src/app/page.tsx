@@ -49,7 +49,12 @@ function shortAddr(addr: string) {
 }
 
 export default function MarketplacePage() {
-  const { address, chainId: connectedChainId, isConnected } = useAccount();
+  const account = useAccount();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+  const address = mounted ? account.address : undefined;
+  const connectedChainId = mounted ? account.chainId : undefined;
+  const isConnected = mounted ? account.isConnected : false;
   const { switchChainAsync } = useSwitchChain();
   const { writeContractAsync } = useWriteContract();
 
@@ -166,8 +171,10 @@ export default function MarketplacePage() {
     setBusyKey("approve");
     try {
       await ensureChain(listTarget.chainId);
+      setStatusMsg({ type: "info", text: "Open your wallet app and confirm Approve..." });
       const hash = await writeContractAsync({ chainId: listTarget.chainId, address: listTarget.collection.address, abi: ERC721_ABI, functionName: "approve", args: [marketAddr, listTarget.tokenId] });
-      await getPublicClient(listTarget.chainId).waitForTransactionReceipt({ hash });
+      setStatusMsg({ type: "info", text: "Approve sent! Waiting for confirmation...", txUrl: `${CHAIN_META[listTarget.chainId].explorerUrl}/tx/${hash}` });
+      await getPublicClient(listTarget.chainId).waitForTransactionReceipt({ hash, timeout: 30000 }).catch(() => null);
       setIsApproved(true);
       setStatusMsg({ type: "success", text: "Approved! Now click List NFT for Sale.", txUrl: `${CHAIN_META[listTarget.chainId].explorerUrl}/tx/${hash}` });
     } catch (err: unknown) {
@@ -187,8 +194,10 @@ export default function MarketplacePage() {
     setBusyKey("list");
     try {
       await ensureChain(listTarget.chainId);
+      setStatusMsg({ type: "info", text: "Open your wallet app and confirm the List transaction..." });
       const hash = await writeContractAsync({ chainId: listTarget.chainId, address: marketAddr, abi: MARKETPLACE_ABI, functionName: "list", args: [listTarget.collection.address, listTarget.tokenId, priceWei] });
-      await getPublicClient(listTarget.chainId).waitForTransactionReceipt({ hash });
+      setStatusMsg({ type: "info", text: "Transaction sent! Waiting for block confirmation...", txUrl: `${CHAIN_META[listTarget.chainId].explorerUrl}/tx/${hash}` });
+      await getPublicClient(listTarget.chainId).waitForTransactionReceipt({ hash, timeout: 30000 }).catch(() => null);
       setStatusMsg({ type: "success", text: `Listed #${listTarget.tokenId.toString()} for ${listPrice} ETH!`, txUrl: `${CHAIN_META[listTarget.chainId].explorerUrl}/tx/${hash}` });
       setListTarget(null);
       setTab("marketplace");
@@ -272,7 +281,7 @@ export default function MarketplacePage() {
             </div>
           </div>
           <div className="order-2 md:order-3">
-            <ConnectButton chainStatus="icon" showBalance={false} />
+            {mounted && <ConnectButton chainStatus="icon" showBalance={false} />}
           </div>
         </div>
         <div className="border-t border-white/15 bg-[#2d69b2]">
