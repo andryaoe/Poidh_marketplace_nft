@@ -10,11 +10,17 @@ import {
 } from "@/config/contracts";
 import { getPublicClient } from "./wagmi";
 
+export interface NftAttribute {
+  trait_type?: string;
+  value?: string | number;
+}
+
 export interface NftMetadata {
   name: string;
   description: string;
   image: string;
   externalUrl?: string;
+  attributes?: NftAttribute[];
 }
 
 export interface ActiveListingItem {
@@ -61,14 +67,11 @@ export async function fetchMetadataFromUri(rawUri: string, tokenId: bigint): Pro
     let json: Record<string, unknown> | null = null;
 
     if (rawUri.startsWith("data:application/json;base64,")) {
-      const b64 = rawUri.split(",")[1];
-      json = JSON.parse(atob(b64));
+      json = JSON.parse(atob(rawUri.split(",")[1]));
     } else if (rawUri.startsWith("data:application/json")) {
-      const text = decodeURIComponent(rawUri.split(",")[1] || "{}");
-      json = JSON.parse(text);
+      json = JSON.parse(decodeURIComponent(rawUri.split(",")[1] || "{}"));
     } else {
-      const url = resolveIpfsUrl(rawUri);
-      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      const res = await fetch(resolveIpfsUrl(rawUri), { signal: AbortSignal.timeout(8000) });
       if (res.ok) {
         json = await res.json();
       } else {
@@ -83,6 +86,7 @@ export async function fetchMetadataFromUri(rawUri: string, tokenId: bigint): Pro
       description: (json.description as string) || "",
       image: resolveIpfsUrl((json.image as string) || ""),
       externalUrl: (json.external_url as string) || undefined,
+      attributes: Array.isArray(json.attributes) ? (json.attributes as NftAttribute[]) : undefined,
     };
   } catch {
     return fallbackMeta;
@@ -110,12 +114,10 @@ export async function fetchTokenMetadata(
 
 export async function fetchAllActiveListings(): Promise<ActiveListingItem[]> {
   const chainIds: SupportedChainId[] = [1, 42161, 8453];
-
   const perChain = await Promise.all(
     chainIds.map(async (chainId) => {
       const marketAddr = MARKETPLACE_ADDRESSES[chainId];
       if (!marketAddr || marketAddr === zeroAddress) return [];
-
       try {
         const client = getPublicClient(chainId);
         const raw = await client.readContract({
@@ -124,43 +126,34 @@ export async function fetchAllActiveListings(): Promise<ActiveListingItem[]> {
           functionName: "getActiveListings",
           args: [BigInt(0), BigInt(200)],
         });
-
-        const enriched = await Promise.all(
-          raw.map(async (item) => {
-            const collection = findCollection(chainId, item.nft);
-            const metadata = await fetchTokenMetadata(chainId, item.nft, item.tokenId);
-            return {
-              chainId,
-              nft: item.nft,
-              tokenId: item.tokenId,
-              seller: item.seller,
-              price: item.price,
-              collection,
-              metadata,
-            } satisfies ActiveListingItem;
-          })
+        return await Promise.all(
+          raw.map(async (item) => ({
+            chainId,
+            nft: item.nft,
+            tokenId: item.tokenId,
+            seller: item.seller,
+            price: item.price,
+            collection: findCollection(chainId, item.nft),
+            metadata: await fetchTokenMetadata(chainId, item.nft, item.tokenId),
+          }))
         );
-        return enriched;
       } catch {
         return [];
       }
     })
   );
-
   return perChain.flat();
 }
 
 export async function fetchPendingWithdrawals(owner: Address): Promise<Record<SupportedChainId, bigint>> {
   const result: Record<SupportedChainId, bigint> = { 1: BigInt(0), 42161: BigInt(0), 8453: BigInt(0) };
   const chainIds: SupportedChainId[] = [1, 42161, 8453];
-
   await Promise.all(
     chainIds.map(async (chainId) => {
       const marketAddr = MARKETPLACE_ADDRESSES[chainId];
       if (!marketAddr || marketAddr === zeroAddress) return;
       try {
-        const client = getPublicClient(chainId);
-        result[chainId] = await client.readContract({
+        result[chainId] = await getPublicClient(chainId).readContract({
           address: marketAddr,
           abi: MARKETPLACE_ABI,
           functionName: "pendingWithdrawals",
@@ -171,14 +164,12 @@ export async function fetchPendingWithdrawals(owner: Address): Promise<Record<Su
       }
     })
   );
-
   return result;
 }
 
 export async function fetchOwnedPoidhNfts(owner: Address): Promise<OwnedNftItem[]> {
   const foundMap = new Map<string, OwnedNftItem>();
 
-  // 1. On-chain ERC721Enumerable for v1 & v2 collections
   await Promise.all(
     POIDH_COLLECTIONS.filter((c) => c.isEnumerable).map(async (col) => {
       try {
@@ -203,13 +194,10 @@ export async function fetchOwnedPoidhNfts(owner: Address): Promise<OwnedNftItem[
             foundMap.set(key, { chainId: col.chainId, collection: col, tokenId, metadata });
           }
         }
-      } catch {
-        // ignore per-collection error
-      }
+      } catch {}
     })
   );
 
-  // 2. Blockscout public API for v3 (and cross-check) without API key required
   const chainIds: SupportedChainId[] = [1, 42161, 8453];
   await Promise.all(
     chainIds.map(async (chainId) => {
@@ -227,7 +215,6 @@ export async function fetchOwnedPoidhNfts(owner: Address): Promise<OwnedNftItem[
           if (!tokenAddr || idStr === undefined) continue;
           const col = findCollection(chainId, tokenAddr);
           if (!col) continue;
-
           const tokenId = BigInt(idStr);
           const key = `${chainId}-${col.address.toLowerCase()}-${tokenId.toString()}`;
           if (!foundMap.has(key)) {
@@ -237,14 +224,13 @@ export async function fetchOwnedPoidhNfts(owner: Address): Promise<OwnedNftItem[
                   name: metaJson.name || `poidh #${tokenId.toString()}`,
                   description: metaJson.description || "",
                   image: resolveIpfsUrl(metaJson.image || entry?.image_url || ""),
+                  attributes: Array.isArray(metaJson.attributes) ? metaJson.attributes : undefined,
                 }
               : await fetchTokenMetadata(chainId, col.address, tokenId);
             foundMap.set(key, { chainId, collection: col, tokenId, metadata });
           }
         }
-      } catch {
-        // silent fallback; user can still list via Token ID input
-      }
+      } catch {}
     })
   );
 
