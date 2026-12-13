@@ -261,6 +261,18 @@ export default function MarketplacePage() {
           </div>
 
           <div className="flex items-center gap-2">
+            {mounted && (
+              <button
+                onClick={() => { setModalError(null); setClaimOpen(true); }}
+                title="Wallet & Claim Proceeds"
+                className="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/40 bg-white/20 text-white backdrop-blur transition hover:bg-white/30"
+              >
+                <Wallet className="h-4 w-4" />
+                {totalClaimableWei > BigInt(0) && (
+                  <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border border-white bg-emerald-400" />
+                )}
+              </button>
+            )}
             {mounted && <ConnectButton chainStatus="icon" showBalance={false} />}
           </div>
         </div>
@@ -281,14 +293,8 @@ export default function MarketplacePage() {
           <>
             <HeroSection
               heroItem={heroItem}
-              mounted={mounted}
-              address={address}
-              isConnected={isConnected}
-              totalClaimableWei={totalClaimableWei}
               onExplore={() => document.getElementById("market-grid")?.scrollIntoView({ behavior: "smooth" })}
               onOpenDetail={(it) => setDetailItem(it)}
-              onViewPortfolio={() => setTab("my-nfts")}
-              onOpenClaim={() => { setModalError(null); setClaimOpen(true); }}
             />
 
             {/* Filter Strip & Sort */}
@@ -455,7 +461,9 @@ export default function MarketplacePage() {
       </main>
 
       <TransactionModals
+        address={address}
         connectedChainId={connectedChainId}
+        onGoToPortfolio={() => { setClaimOpen(false); setDetailItem(null); setTab("my-nfts"); }}
         modalError={modalError}
         listTarget={listTarget}
         buyTarget={buyTarget}
