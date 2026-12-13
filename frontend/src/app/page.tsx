@@ -223,9 +223,9 @@ export default function MarketplacePage() {
   const totalClaimableWei = pendingEth[1] + pendingEth[42161] + pendingEth[8453];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#eef4fc]">
+    <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#69a9eb] via-[#62a1e5] to-[#4c8ed6]">
       {/* Frosted Top Navigation */}
-      <header className="sticky top-0 z-30 border-b border-white/60 bg-white/80 backdrop-blur-lg">
+      <header className="sticky top-0 z-30 border-b border-white/25 bg-[#5294db]/90 backdrop-blur-lg">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-6">
             <button onClick={() => { setDetailItem(null); setTab("marketplace"); }} className="text-left">
@@ -240,7 +240,7 @@ export default function MarketplacePage() {
                 <button
                   key={n.id}
                   onClick={() => { setDetailItem(null); setTab(n.id); }}
-                  className={`rounded-xl px-3.5 py-2 transition ${tab === n.id && !detailItem ? "bg-[#eef4fc] text-[#2563eb]" : "text-slate-600 hover:bg-slate-100"}`}
+                  className={`rounded-xl px-3.5 py-2 transition ${tab === n.id && !detailItem ? "bg-white text-[#ef3e36] shadow-sm" : "text-white/95 hover:bg-white/15"}`}
                 >
                   {n.label}
                 </button>
@@ -250,12 +250,12 @@ export default function MarketplacePage() {
 
           <div className="hidden sm:block flex-1 max-w-sm">
             <div className="relative">
-              <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-white/80" />
               <input
                 value={searchQuery}
                 onChange={(e) => { setSearchQuery(e.target.value); setDetailItem(null); if (tab === "my-nfts") setTab("marketplace"); }}
                 placeholder="Search Poidh NFTs..."
-                className="w-full rounded-full border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-xs font-semibold text-slate-900 placeholder-slate-400 focus:border-[#62a1e5] focus:bg-white focus:outline-none"
+                className="w-full rounded-full border border-white/35 bg-white/20 py-2 pl-10 pr-4 text-xs font-semibold text-white placeholder-white/80 focus:border-white focus:bg-white focus:text-slate-900 focus:placeholder-slate-400 focus:outline-none"
               />
             </div>
           </div>
@@ -300,7 +300,7 @@ export default function MarketplacePage() {
                       key={String(cf)}
                       onClick={() => setChainFilter(cf)}
                       className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                        chainFilter === cf ? "bg-[#2563eb] text-white shadow-sm" : "border border-white bg-white/80 text-slate-700 hover:bg-white"
+                        chainFilter === cf ? "bg-white text-[#ef3e36] shadow-md" : "border border-white/35 bg-white/20 text-white backdrop-blur hover:bg-white/30"
                       }`}
                     >
                       {cf === "all" ? "All Networks" : CHAIN_META[cf].name}
@@ -498,9 +498,9 @@ export default function MarketplacePage() {
       </nav>
 
       {/* Footer */}
-      <footer className="hidden md:block border-t border-white/60 bg-white/70 py-5 text-xs text-slate-600 backdrop-blur">
+      <footer className="hidden md:block border-t border-white/25 bg-[#4686cc]/85 py-5 text-xs text-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4">
-          <div className="flex items-center gap-2 font-bold text-slate-700"><ShieldCheck className="h-4 w-4 text-[#2563eb]" /> MIT Open Source • Immutable Escrow</div>
+          <div className="flex items-center gap-2 font-bold text-white"><ShieldCheck className="h-4 w-4 text-white" /> MIT Open Source • Immutable Escrow</div>
           <div className="flex flex-wrap gap-4 font-bold">
             {([1, 42161, 8453] as SupportedChainId[]).map((cid) => (
               <a key={cid} href={`${CHAIN_META[cid].explorerUrl}/address/${MARKETPLACE_ADDRESSES[cid]}#code`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-[#2563eb]">
